@@ -45,6 +45,6 @@ Run the Docker container:
 | :--- | :--- | :--- | :--- | :--- |
 | **Pratham Nema** | **Data Ingestion & QA Lead** *(Loader & Checks)* | Building data loading pipelines, raw data ingestion, schema validation, null/duplicate checks, and data quality assurance | ETL / Python / SQL | [Pratham Nema](https://github.com/prathamnema33) |
 | **Anagha RK** | **Data Warehouse & BI Developer** *(Warehouse + Measures)* | Designing the data warehouse schema (fact & dimension tables), data modeling, and creating calculated measures/KPIs | SQL / DAX / Data Modeling | [Anagha RK](https://github.com/Anaghark26) |
-| **[Person 3 Name]** | **BI Visualization Developer** *(Dashboard & Report)* | Designing interactive dashboard layouts, visual storytelling, drill-down filters, and formatting executive reports | Power BI / Tableau | [@username3](https://github.com) |
+| **[Person 3 Name]** | **BI Visualization Developer** *(Dashboard & Report)* | Designing interactive dashboard layouts, visual storytelling, drill-down filters, and formatting executive reports | Power BI / Tableau | [NiharTambe20](https://github.com/NiharTambe20) |
 | **[Person 4 Name]** | **BI Visualization & Reporting Analyst** *(Dashboard & Report)* | Developing dashboard pages, integrating warehouse measures into visuals, insights documentation, and final report delivery | Power BI / Tableau / Markdown | [@username4](https://github.com) |
 
