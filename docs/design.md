@@ -100,6 +100,23 @@ The pipeline should check:
 * Original raw data should remain preserved.
 * Corrected and rejected records should be traceable.
 
+Task 01 uses these rejection reason codes:
+
+| Code | Meaning |
+| --- | --- |
+| `ERR_MISSING_MANDATORY` | A required field other than the creation date is blank. |
+| `ERR_INVALID_CREATED_DATE` | The required creation date is blank. |
+| `ERR_INVALID_DATE_FORMAT` | The creation or closing date cannot be parsed. |
+| `ERR_INVALID_CATEGORY` | The category is not present in the category references. |
+| `ERR_INVALID_AREA` | The area is not present in the monthly area references. |
+| `ERR_INVALID_STATUS` | The status is not one of the supported ticket states. |
+| `ERR_DUPLICATE_TICKET_ID` | The ticket ID has already been accepted from an earlier row. |
+| `ERR_INVALID_DATE_SEQUENCE` | The closing date is earlier than the creation date. |
+
+Rejected rows retain their source filename and original row payload. The category
+references are built from `TB_tickets_targets.csv` and monthly files; area
+references are built from monthly files.
+
 6. Privacy
 
 Customer information must be handled carefully.
