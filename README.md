@@ -103,3 +103,62 @@ Run the Docker container:
 | **Nihar Tambe** | **BI Visualization Developer** *(Dashboard & Report)* | Designing interactive dashboard layouts, visual storytelling, drill-down filters, and formatting executive reports | Power BI / Tableau | [NiharTambe20](https://github.com/NiharTambe20) |
 | Brahmmarouthu Shashank | **BI Visualization & Reporting Analyst** *(Dashboard & Report)* | Developing dashboard pages, integrating warehouse measures into visuals, insights documentation, and final report delivery | Power BI / Tableau / Markdown | [BrahmmarouthuShashank12](https://github.com/shashankvarmabrahmmarouthu-blip) |
 
+## Week 3 – KPI Measures, Dashboard & Reporting
+
+### 1. Objective
+
+The objective of Week 3 was to define five key performance indicators (KPIs) in one centralized Python module and use the same calculations across the dashboard and analytical report.
+
+### 2. KPI Measures Implemented
+
+All five measures are implemented in `measures.py`.
+
+| Measure | Description |
+|---|---|
+| Ticket Volume | Total number of customer tickets. |
+| Median Time to Close | Median time taken to close tickets, measured in days. |
+| 90th Percentile Time to Close | 90th percentile of ticket closure time, measured in days. |
+| Open Backlog | Total number of tickets in the OPEN state. |
+| SLA Achievement | Percentage of eligible closed tickets resolved within their applicable SLA targets. |
+
+### 3. Project Files
+
+| File | Description |
+|---|---|
+| `measures.py` | Contains the centralized implementation of all five KPI measures. |
+| `tests/test_measures.py` | Contains unit tests for all five measures using sample data with known expected results. |
+| `dashboard.py` | Streamlit dashboard that imports and displays the five KPI measures. |
+| `report.py` | Generates an analytical PDF report using the centralized KPI measures. |
+
+### 4. Dashboard Features
+
+The CivicPulse dashboard displays:
+
+- Total Tickets
+- Median Closure Time
+- 90th Percentile Closure Time
+- Open Backlog
+- SLA Achievement
+- Tickets by Issue
+- Tickets by State
+
+### 5. Analytical Report
+
+The separate `report.py` module generates a PDF report using the same KPI calculations from `measures.py`.
+
+This ensures that the dashboard and report use consistent KPI definitions and calculations.
+
+### 6. Testing
+
+Unit tests were created for each of the five measures using a small, manually created dataset with known expected results.
+
+**Test Results:**
+
+- KPI measure tests: 5 passed.
+- Existing pipeline tests: 3 passed.
+- Total: **8 tests passed.**
+
+Run all tests using:
+
+```bash
+./venv/bin/python -m pytest -v
