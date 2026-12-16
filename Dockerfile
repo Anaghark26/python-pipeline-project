@@ -9,4 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY pipeline.py .
 
+COPY sql ./sql
+
 CMD ["python", "pipeline.py"]
