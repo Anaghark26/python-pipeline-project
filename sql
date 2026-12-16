@@ -1,1 +1,0 @@
--- Dimension table: one row represents one category.
