@@ -1,19 +1,44 @@
--- dim_category: one row per canonical ticket issue category, with its SLA target hours for Home and Business plans (NULL where no target is defined).
+
+-- dim_category: one row per ticket category, including all categories in validated tickets and their SLA targets.
+
 CREATE OR REPLACE TABLE dim_category AS
-WITH categories AS (
-    SELECT upper(trim(ISSUE)) AS category_name,
-           HOME_HRS           AS home_target_hrs,
-           BUSINESS_HRS       AS business_target_hrs
+
+WITH all_categories AS (
+
+    -- Categories found in validated tickets
+    SELECT DISTINCT
+        UPPER(TRIM(category_id)) AS category_name
+    FROM tickets
+    WHERE category_id IS NOT NULL
+      AND TRIM(category_id) <> ''
+
+    UNION
+
+    -- Categories found in the SLA targets file
+    SELECT DISTINCT
+        UPPER(TRIM(ISSUE)) AS category_name
     FROM raw_targets
-    UNION ALL
-    -- Categories that appear in tickets but have no SLA target in the targets file
-    SELECT 'INSTALLATION', NULL, NULL
-    UNION ALL
-    SELECT 'BILLING', NULL, NULL
+    WHERE ISSUE IS NOT NULL
+      AND TRIM(ISSUE) <> ''
+),
+
+target_values AS (
+
+    SELECT
+        UPPER(TRIM(ISSUE)) AS category_name,
+        MAX(TRY_CAST(HOME_HRS AS INTEGER)) AS home_target_hrs,
+        MAX(TRY_CAST(BUSINESS_HRS AS INTEGER)) AS business_target_hrs
+    FROM raw_targets
+    GROUP BY UPPER(TRIM(ISSUE))
 )
+
 SELECT
-    row_number() OVER (ORDER BY category_name) AS category_key,
-    category_name,
-    home_target_hrs,
-    business_target_hrs
-FROM categories;
+    ROW_NUMBER() OVER (ORDER BY c.category_name) AS category_key,
+    c.category_name,
+    t.home_target_hrs,
+    t.business_target_hrs
+
+FROM all_categories c
+
+LEFT JOIN target_values t
+    ON c.category_name = t.category_name;
