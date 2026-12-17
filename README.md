@@ -103,6 +103,107 @@ Run the Docker container:
 | **Nihar Tambe** | **BI Visualization Developer** *(Dashboard & Report)* | Designing interactive dashboard layouts, visual storytelling, drill-down filters, and formatting executive reports | Power BI / Tableau | [NiharTambe20](https://github.com/NiharTambe20) |
 | Brahmmarouthu Shashank | **BI Visualization & Reporting Analyst** *(Dashboard & Report)* | Developing dashboard pages, integrating warehouse measures into visuals, insights documentation, and final report delivery | Power BI / Tableau / Markdown | [BrahmmarouthuShashank12](https://github.com/shashankvarmabrahmmarouthu-blip) |
 
+## Week 3 
+## Task 01 - SQL 
+
+## 1. Project Overview
+
+The objective of this task is to build fact, dimension and daily summary tables using documented SQL files stored in the GitHub repository.
+
+The project uses Python, SQL and DuckDB to create and manage structured data warehouse tables from customer ticket data.
+
+## 2. Task Objectives
+
+*Create a sql/ folder in the project repository.
+
+*Maintain one SQL file for each dimension, fact and daily table.
+
+*Add documentation comments at the beginning of every SQL file.
+
+*Execute all SQL files through a single Python script.
+
+*Successfully create all three tables in DuckDB without errors.
+
+## 3.SQL Tables
+### 3.1 Dimension Table – dim_category
+#### File: sql/dim_category.sql
+
+Purpose:
+Stores category information used for organizing and analyzing customer tickets.
+
+Grain:
+One row represents one unique ticket category.
+
+### 3.2 Fact Table – fact_ticket
+
+#### File: sql/fact_ticket.sql
+
+Purpose:
+Stores ticket-level information for analyzing customer tickets, their categories, status and other relevant details.
+
+Grain:
+One row represents one unique customer ticket.
+
+### 3.3 Daily Summary Table – daily_tickets
+
+#### File: sql/daily_tickets.sql
+
+Purpose:
+Stores daily aggregated customer ticket information for reporting and trend analysis.
+
+Grain:
+One row represents one reporting date and the applicable grouping dimensions used in the daily aggregation.
+
+## 4,SQL Documentation
+
+Each SQL file starts with a comment explaining the purpose and grain of the table.
+
+Example:
+
+-- dim_category
+-- Grain: One row represents one unique ticket category.
+
+Every SQL file contains its corresponding table creation and transformation logic.
+
+## 5. Running the SQL Pipeline
+
+The Python script run_sql.py executes the documented SQL files in the correct order.
+
+Run the following command from the project directory:
+
+### .venv\Scripts\python.exe run_sql.py
+
+The script:
+
+1,Creates the required raw target data.
+
+2,Executes dim_category.sql.
+
+3,Executes fact_ticket.sql.
+
+4,Executes daily_tickets.sql.
+
+5,Displays the number of rows created in each table.
+
+## 6.Verification
+
+After running the pipeline, verify that all three tables exist in DuckDB.
+
+#### SHOW TABLES;
+
+Check the dimension table:
+
+#### SELECT * FROM dim_category LIMIT 10;
+
+Check the fact table:
+
+#### SELECT * FROM fact_ticket LIMIT 10;
+
+Check the daily summary table:
+
+#### SELECT * FROM daily_tickets LIMIT 10;
+
+
 ## Week 3 – KPI Measures, Dashboard & Reporting
 
 ### 1. Objective
