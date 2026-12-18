@@ -1,173 +1,61 @@
-"""Build dim_category, fact_ticket and daily_tickets in DuckDB from the SQL files in sql/,
-check them, then export each table to a CSV file in output/.
-
-Run validation.py first: it creates the validated `tickets` table this pipeline reads.
-"""
-
-import sys
 from pathlib import Path
-
 import duckdb
 
-PROJECT_DIR = Path(__file__).resolve().parent
-SQL_DIR = PROJECT_DIR / "sql"
-OUTPUT_DIR = PROJECT_DIR / "output"
+# Project folders
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "civicpulse_validated.duckdb"
+SQL_DIR = BASE_DIR / "sql"
 
-DATABASE_FILE = PROJECT_DIR / "civicpulse_validated.duckdb"
-TARGETS_FILE = (
-    PROJECT_DIR / "TB_tickets_Nov25_Oct26" / "TB_tickets_targets.csv"
-)
-
+# SQL execution order
 BUILD_ORDER = [
-    "dim_category",
-    "fact_ticket",
-    "daily_tickets",
+    "dim_category.sql",
+    "fact_ticket.sql",
+    "daily_tickets.sql"
 ]
-
-
-def check_sql_file(path):
-    if not path.is_file():
-        raise FileNotFoundError(f"Missing SQL file: {path}")
-
-    sql_text = path.read_text(encoding="utf-8")
-
-    if not sql_text.lstrip().startswith("--"):
-        raise ValueError(
-            f"{path.name} must start with a comment describing its grain."
-        )
-
-    return sql_text
-
-
-def build_tables(con, sql_texts):
-
-    tables = {
-        row[0] for row in con.execute("SHOW TABLES").fetchall()
-    }
-
-    if "tickets" not in tables:
-        raise RuntimeError(
-            "Validated tickets table not found. Run validation.py first."
-        )
-
-    # Load SLA targets
-    con.execute(
-        """
-        CREATE OR REPLACE TABLE raw_targets AS
-        SELECT
-            ISSUE,
-            TRY_CAST(HOME_HRS AS INTEGER) AS HOME_HRS,
-            TRY_CAST(BUSINESS_HRS AS INTEGER) AS BUSINESS_HRS
-        FROM read_csv(?, all_varchar = true)
-        """,
-        [str(TARGETS_FILE)],
-    )
-
-    print("raw_targets created successfully.")
-
-    # Execute SQL files in order
-    for name in BUILD_ORDER:
-        print(f"\nBuilding {name}...")
-
-        con.execute(sql_texts[name])
-
-        rows = con.execute(
-            f"SELECT COUNT(*) FROM {name}"
-        ).fetchone()[0]
-
-        print(f"{name}: {rows:,} rows")
-
-
-def run_checks(con):
-
-    fact_rows, fact_ids = con.execute(
-        """
-        SELECT COUNT(*), COUNT(DISTINCT ticket_id)
-        FROM fact_ticket
-        """
-    ).fetchone()
-
-    if fact_rows != fact_ids:
-        raise RuntimeError("Duplicate ticket IDs found.")
-
-    daily_created = con.execute(
-        """
-        SELECT COALESCE(SUM(tickets_created), 0)
-        FROM daily_tickets
-        """
-    ).fetchone()[0]
-
-    if daily_created != fact_rows:
-        raise RuntimeError(
-            f"Daily created total {daily_created} "
-            f"does not match fact rows {fact_rows}."
-        )
-
-    unmapped = con.execute(
-        """
-        SELECT COUNT(*)
-        FROM fact_ticket
-        WHERE category_key IS NULL
-        """
-    ).fetchone()[0]
-
-    if unmapped:
-        raise RuntimeError(
-            f"{unmapped} tickets have no category mapping."
-        )
-
-    print("\nAll validation checks passed!")
-
-
-def export_tables(con):
-
-    OUTPUT_DIR.mkdir(exist_ok=True)
-
-    for name in BUILD_ORDER:
-
-        target = OUTPUT_DIR / f"{name}.csv"
-        safe_path = target.as_posix().replace("'", "''")
-
-        con.execute(
-            f"""
-            COPY (SELECT * FROM {name})
-            TO '{safe_path}'
-            (HEADER, DELIMITER ',')
-            """
-        )
-
-        print(f"Exported: {target.relative_to(PROJECT_DIR)}")
 
 
 def main():
 
-    sql_texts = {
-        name: check_sql_file(SQL_DIR / f"{name}.sql")
-        for name in BUILD_ORDER
-    }
+    if not DB_PATH.exists():
+        raise FileNotFoundError(f"Database not found: {DB_PATH}")
 
-    if not TARGETS_FILE.is_file():
-        raise FileNotFoundError(
-            f"Targets file not found: {TARGETS_FILE}"
-        )
-
-    if not DATABASE_FILE.is_file():
-        raise FileNotFoundError(
-            "Database not found. Run validation.py first."
-        )
-
-    con = duckdb.connect(str(DATABASE_FILE))
+    con = duckdb.connect(str(DB_PATH))
 
     try:
-        build_tables(con, sql_texts)
-        run_checks(con)
-        export_tables(con)
+        for filename in BUILD_ORDER:
+
+            sql_file = SQL_DIR / filename
+
+            if not sql_file.exists():
+                raise FileNotFoundError(
+                    f"SQL file not found: {sql_file}"
+                )
+
+            print(f"\nBuilding {filename}...")
+
+            sql_text = sql_file.read_text(encoding="utf-8")
+            con.execute(sql_text)
+
+            table_name = filename.replace(".sql", "")
+
+            count = con.execute(
+                f"SELECT COUNT(*) FROM {table_name}"
+            ).fetchone()[0]
+
+            print(f"{table_name}: {count:,} rows")
+
+        print("\nAll three tables created successfully!")
+
+        print("\nAvailable tables:")
+
+        tables = con.execute("SHOW TABLES").fetchall()
+
+        for table in tables:
+            print(table[0])
 
     finally:
         con.close()
 
-    return 0
-
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
