@@ -7,7 +7,3 @@ __pycache__/
 venv/
 .DS_Store
 
-# Local ticket data and databases can contain customer information.
-TB_tickets_Nov25_Oct26/
-*.duckdb
-*.duckdb.wal
