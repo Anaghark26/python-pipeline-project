@@ -13,7 +13,7 @@ The platform processes monthly customer complaint records, validates data qualit
 
 Explore the deployed CivicPulse dashboard:
 
-**()**
+**(https://python-pipeline-project-lfppxgrox4gubmn7dkkn3i.streamlit.app/)**
 
 The dashboard allows users to explore complaint patterns, ticket resolution times, open backlog, and SLA performance using interactive filters and visualizations.
 
@@ -332,7 +332,7 @@ This enables the platform to evaluate service performance against defined resolu
 
 ## Interactive Dashboard
 
-**Live Application:** [CivicPulse Streamlit Dashboard]()
+**Live Application:** [CivicPulse Streamlit Dashboard](https://python-pipeline-project-lfppxgrox4gubmn7dkkn3i.streamlit.app/)
 
 ### Files
 
@@ -475,7 +475,7 @@ docker run --rm civicpulse
 
 ## Project Links
 
-- **Live Dashboard:** [CivicPulse Streamlit App]()
+- **Live Dashboard:** [CivicPulse Streamlit App](https://python-pipeline-project-lfppxgrox4gubmn7dkkn3i.streamlit.app/)
 - **GitHub Repository:** [Python Pipeline Project](https://github.com/Anaghark26/python-pipeline-project)
 
 ## Conclusion
