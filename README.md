@@ -13,7 +13,7 @@ The platform processes monthly customer complaint records, validates data qualit
 
 Explore the deployed CivicPulse dashboard:
 
-**[Launch CivicPulse Dashboard]()**
+**()**
 
 The dashboard allows users to explore complaint patterns, ticket resolution times, open backlog, and SLA performance using interactive filters and visualizations.
 
