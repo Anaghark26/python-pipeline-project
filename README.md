@@ -1,265 +1,401 @@
+CivicPulse – Broadband Customer Service Analytics Platform
 
-# Python Pipeline Project
+Project Overview
 
-## Project Description
-A basic Python pipeline project using Python 3.11 or higher.
+CivicPulse is a Python-based data pipeline and analytics platform designed to analyze broadband customer service tickets.
 
-## Requirements
-- Python 3.11+
-- Git
-- Docker (optional)
+The project processes monthly customer complaint records, validates data quality, identifies repeated customer issues, stores structured data in DuckDB, and generates analytical insights through KPI measures, interactive dashboards, and reports.
 
-## Setup Instructions
+The primary goal is to understand recurring customer complaints, ticket resolution times, backlog, and Service Level Agreement (SLA) performance.
 
-Create a virtual environment:
+Objectives
 
-    py -3.11 -m venv .venv
+* Build a reliable data ingestion and validation pipeline.
+* Identify invalid records and recurring customer complaints.
+* Store validated ticket data in DuckDB.
+* Build structured fact, dimension, and daily summary tables.
+* Implement centralized analytical KPI measures.
+* Develop an interactive Streamlit dashboard.
+* Generate analytical reports for business insights.
 
-Activate the environment:
+Technology Stack
 
-    .venv\Scripts\activate
+Technology	Purpose
+Python 3.11+	Data processing and analytics
+Pandas	Data manipulation and analysis
+DuckDB	Data storage and analytical queries
+SQL	Data warehouse table creation and transformations
+Streamlit	Interactive dashboard development
+Matplotlib	Report visualizations
+Pytest / Unittest	Testing and validation
+Git & GitHub	Version control and collaboration
+Docker	Containerization
 
-Install dependencies:
+Project Structure
 
-    pip install -r requirements.txt
+python-pipeline-project/
+│
+├── docs/
+│   └── design.md
+│
+├── reports/
+│   ├── CivicPulse_Analytics_Report.pdf
+│   ├── tickets_by_issue.png
+│   └── tickets_by_state.png
+│
+├── sql/
+│   ├── dim_category.sql
+│   ├── fact_ticket.sql
+│   └── daily_tickets.sql
+│
+├── tests/
+│   ├── test_measures.py
+│   └── test_repeat_load.py
+│
+├── Loader_and_checks_task_01.py
+├── validation.py
+├── rejected_rows.py
+├── measures.py
+├── build_warehouse.py
+├── export_tables.py
+├── runs_sql.py
+├── dashboard.py
+├── app.py
+├── report.py
+├── pipeline.py
+├── requirements.txt
+├── Dockerfile
+├── README.md
+│
+├── civicpulse_task_01.duckdb
+└── civicpulse_validated.duckdb
 
-## Run Pipeline
+Requirements
 
-Execute:
+* Python 3.11 or higher
+* Git
+* DuckDB
+* Docker (optional)
 
-    python pipeline.py
+Setup Instructions
 
-## Task 01: Load One Monthly CSV
+1. Clone the Repository
 
-Run from the project folder:
+git clone https://github.com/Anaghark26/python-pipeline-project.git
+cd python-pipeline-project
 
-    .venv\Scripts\python.exe Loader_and_checks_task_01.py
+2. Create a Virtual Environment
 
-This selects the first monthly CSV in `TB_tickets_Nov25_Oct26`, prints its
-column names and first five rows, sets aside rows with blank mandatory fields,
-loads the other rows into `task_01_tickets`, and records counts in `run_log`
-inside `civicpulse_task_01.duckdb`. Check the reconciliation with:
+python3.11 -m venv venv
 
-```sql
+3. Activate the Environment
+
+For macOS / Linux:
+
+source venv/bin/activate
+
+For Windows:
+
+venv\Scripts\activate
+
+4. Install Dependencies
+
+pip install -r requirements.txt
+
+⸻
+
+Data Pipeline
+
+Task 01 – Data Loading and Initial Checks
+
+The ingestion module loads monthly customer ticket CSV files into DuckDB.
+
+File
+
+Loader_and_checks_task_01.py
+
+Features
+
+* Reads monthly CSV files.
+* Displays column names and sample records.
+* Checks mandatory fields.
+* Sets aside invalid records.
+* Handles duplicate ticket IDs deterministically.
+* Loads valid records into DuckDB.
+* Records file-level processing counts in run_log.
+
+Run the Loader
+
+Process the first monthly CSV:
+
+./venv/bin/python Loader_and_checks_task_01.py
+
+Process all twelve monthly CSV files:
+
+./venv/bin/python Loader_and_checks_task_01.py --all
+
+The loader creates or updates:
+
+civicpulse_task_01.duckdb
+
+Verify the Run Log
+
 SELECT source_file, rows_read, rows_loaded, rows_set_aside
 FROM run_log;
-```
 
-To load all twelve monthly files in one command:
+⸻
 
-    .venv\Scripts\python.exe Loader_and_checks_task_01.py --all
+Task 02 – Data Validation
 
-The loader rebuilds the combined table from previously logged source files and
-the requested files, chooses one deterministic row per `TICKET_ID`, and sets
-later duplicate-key rows aside. The table includes a `source_file` column for
-month provenance, and the run log keeps one row per source file.
+File
 
-## Task 02: Validate All Monthly CSVs
+validation.py
 
-Run the validator from the project folder:
+Objective
 
-    .venv\Scripts\python.exe validation.py
+Validate monthly customer ticket records and prepare a reliable dataset for downstream analytics.
 
-It creates or uses `civicpulse_validated.duckdb`, initializes the required
-tables, and processes all monthly CSVs in `TB_tickets_Nov25_Oct26` together.
-Issue values come from `TB_tickets_targets.csv` plus issues present in the
-monthly files; area values are seeded from the monthly files because no
-separate area lookup file is provided.
+Features
 
-## Repeat-load Test
+* Initializes the required DuckDB tables.
+* Validates ticket records.
+* Checks mandatory fields and data consistency.
+* Identifies recurring customer complaints.
+* Stores rejected records with rejection reasons.
+* Maintains processing information in run_log.
 
-Run the isolated repeat-load test with:
+Repeat Customer and Issue Validation
 
-    .venv\Scripts\python.exe -m unittest discover -s tests -v
+The pipeline identifies tickets raised by the same customer for the same issue within a seven-day period.
 
-It loads the same sample month twice, then tests all twelve months in forward
-and reverse order and checks for duplicate ticket IDs. Tests use temporary
-DuckDB files and do not modify either project database.
+Matching ticket groups are set aside and recorded in rejected_records.
 
-The 7-day check runs after the existing row validations, so rows rejected for
-another reason are not included. Passing tickets for the same customer and
-issue are grouped when the group's earliest and latest creation times are no
-more than 7 days apart. Each matching group is stored as one
-`rejected_records` row, with its ticket IDs in the `record_id` JSON array.
-Chained matches do not extend a group past the 7-day limit. Files already
-recorded in `run_log` are skipped on subsequent runs.
+The validation process handles month boundaries and prevents chained matches from extending a group beyond the seven-day limit.
 
-## Docker
+Output Database
 
-Build the Docker image:
+civicpulse_validated.duckdb
 
-    docker build -t python-pipeline .
+⸻
 
-Run the Docker container:
+Data Warehouse – Week 3
 
-    docker run --rm python-pipeline
+Objective
 
-## 👥 Team & Role Distribution
+Build structured warehouse tables using SQL files and execute them through a Python script.
 
-| Team Member | Role | Key Responsibilities & Deliverables | Tools / Focus Area | GitHub |
-| :--- | :--- | :--- | :--- | :--- |
-| **Pratham Nema** | **Data Ingestion & QA Lead** *(Loader & Checks)* | Building data loading pipelines, raw data ingestion, schema validation, null/duplicate checks, and data quality assurance | ETL / Python / SQL | [Pratham Nema](https://github.com/prathamnema33) |
-| **Anagha RK** | **Data Warehouse & BI Developer** *(Warehouse + Measures)* | Designing the data warehouse schema (fact & dimension tables), data modeling, and creating calculated measures/KPIs | SQL / DAX / Data Modeling | [Anagha RK](https://github.com/Anaghark26) |
-| **Nihar Tambe** | **BI Visualization Developer** *(Dashboard & Report)* | Designing interactive dashboard layouts, visual storytelling, drill-down filters, and formatting executive reports | Power BI / Tableau | [NiharTambe20](https://github.com/NiharTambe20) |
-| Brahmmarouthu Shashank | **BI Visualization & Reporting Analyst** *(Dashboard & Report)* | Developing dashboard pages, integrating warehouse measures into visuals, insights documentation, and final report delivery | Power BI / Tableau / Markdown | [BrahmmarouthuShashank12](https://github.com/shashankvarmabrahmmarouthu-blip) |
+The warehouse supports analytical queries, KPI calculations, and dashboard reporting.
 
-## Week 3 
-## Task 01 - SQL 
+SQL Tables
 
-## 1. Project Overview
+Dimension Table – dim_category
 
-The objective of this task is to build fact, dimension and daily summary tables using documented SQL files stored in the GitHub repository.
+File: sql/dim_category.sql
 
-The project uses Python, SQL and DuckDB to create and manage structured data warehouse tables from customer ticket data.
+Purpose: Stores unique ticket categories used to organize and analyze customer complaints.
 
-## 2. Task Objectives
+Grain: One row represents one unique ticket category.
 
-*Create a sql/ folder in the project repository.
+Fact Table – fact_tickets
 
-*Maintain one SQL file for each dimension, fact and daily table.
+Purpose: Stores ticket-level information for customer ticket analysis.
 
-*Add documentation comments at the beginning of every SQL file.
+Grain: One row represents one customer ticket.
 
-*Execute all SQL files through a single Python script.
+Daily Summary Table – daily_ticket
 
-*Successfully create all three tables in DuckDB without errors.
+Purpose: Stores daily aggregated ticket information for reporting and trend analysis.
 
-## 3.SQL Tables
-### 3.1 Dimension Table – dim_category
-#### File: sql/dim_category.sql
+Grain: One row represents a reporting date and its applicable grouping dimensions.
 
-Purpose:
-Stores category information used for organizing and analyzing customer tickets.
+SQL Execution
 
-Grain:
-One row represents one unique ticket category.
+The warehouse SQL files are executed through the Python warehouse-building script.
 
-### 3.2 Fact Table – fact_ticket
+Run:
 
-#### File: sql/fact_ticket.sql
+./venv/bin/python build_warehouse.py
 
-Purpose:
-Stores ticket-level information for analyzing customer tickets, their categories, status and other relevant details.
+The script executes the SQL files in the required order and displays the number of records created in each table.
 
-Grain:
-One row represents one unique customer ticket.
+Verification
 
-### 3.3 Daily Summary Table – daily_tickets
+Check available tables:
 
-#### File: sql/daily_tickets.sql
-
-Purpose:
-Stores daily aggregated customer ticket information for reporting and trend analysis.
-
-Grain:
-One row represents one reporting date and the applicable grouping dimensions used in the daily aggregation.
-
-## 4,SQL Documentation
-
-Each SQL file starts with a comment explaining the purpose and grain of the table.
-
-Example:
-
--- dim_category
--- Grain: One row represents one unique ticket category.
-
-Every SQL file contains its corresponding table creation and transformation logic.
-
-## 5. Running the SQL Pipeline
-
-The Python script run_sql.py executes the documented SQL files in the correct order.
-
-Run the following command from the project directory:
-
-### .venv\Scripts\python.exe run_sql.py
-
-The script:
-
-1,Creates the required raw target data.
-
-2,Executes dim_category.sql.
-
-3,Executes fact_ticket.sql.
-
-4,Executes daily_tickets.sql.
-
-5,Displays the number of rows created in each table.
-
-## 6.Verification
-
-After running the pipeline, verify that all three tables exist in DuckDB.
-
-#### SHOW TABLES;
-
-Check the dimension table:
-
-#### SELECT * FROM dim_category LIMIT 10;
+SHOW TABLES;
 
 Check the fact table:
 
-#### SELECT * FROM fact_ticket LIMIT 10;
+SELECT * FROM fact_tickets LIMIT 10;
 
-Check the daily summary table:
+Check the category dimension:
 
-#### SELECT * FROM daily_tickets LIMIT 10;
+SELECT * FROM dim_categorys LIMIT 10;
 
+Check the daily summary:
 
-## Week 3 – KPI Measures, Dashboard & Reporting
+SELECT * FROM daily_ticket LIMIT 10;
 
-### 1. Objective
+⸻
 
-The objective of Week 3 was to define five key performance indicators (KPIs) in one centralized Python module and use the same calculations across the dashboard and analytical report.
+KPI Measures – Week 3
 
-### 2. KPI Measures Implemented
+Objective
 
-All five measures are implemented in `measures.py`.
+Implement five centralized KPI measures in one Python module and use the same calculations across the dashboard and analytical report.
 
-| Measure | Description |
-|---|---|
-| Ticket Volume | Total number of customer tickets. |
-| Median Time to Close | Median time taken to close tickets, measured in days. |
-| 90th Percentile Time to Close | 90th percentile of ticket closure time, measured in days. |
-| Open Backlog | Total number of tickets in the OPEN state. |
-| SLA Achievement | Percentage of eligible closed tickets resolved within their applicable SLA targets. |
+Measures Implemented
 
-### 3. Project Files
+All five measures are implemented in measures.py.
 
-| File | Description |
-|---|---|
-| `measures.py` | Contains the centralized implementation of all five KPI measures. |
-| `tests/test_measures.py` | Contains unit tests for all five measures using sample data with known expected results. |
-| `dashboard.py` | Streamlit dashboard that imports and displays the five KPI measures. |
-| `report.py` | Generates an analytical PDF report using the centralized KPI measures. |
+KPI	Description
+Ticket Volume	Total number of customer tickets.
+Median Time to Close	Median time taken to close tickets, measured in days.
+90th Percentile Time to Close	90th percentile of ticket closure time, measured in days.
+Open Backlog	Number of tickets currently in the OPEN state.
+SLA Achievement	Percentage of eligible closed tickets resolved within their applicable SLA targets.
 
-### 4. Dashboard Features
+Centralized KPI Calculation
 
-The CivicPulse dashboard displays:
+The measures.py module ensures that the dashboard and analytical report use the same KPI definitions and calculations.
 
-- Total Tickets
-- Median Closure Time
-- 90th Percentile Closure Time
-- Open Backlog
-- SLA Achievement
-- Tickets by Issue
-- Tickets by State
+This avoids inconsistent results across different reporting components.
 
-### 5. Analytical Report
+⸻
 
-The separate `report.py` module generates a PDF report using the same KPI calculations from `measures.py`.
+Interactive Dashboard
 
-This ensures that the dashboard and report use consistent KPI definitions and calculations.
+Objective
 
-### 6. Testing
+Develop an interactive dashboard to visualize ticket performance, complaint trends, and SLA-related metrics.
 
-Unit tests were created for each of the five measures using a small, manually created dataset with known expected results.
+Files
 
-**Test Results:**
+* dashboard.py – Dashboard implementation.
+* app.py – Streamlit application entry point.
+* measures.py – Centralized KPI calculations.
 
-- KPI measure tests: 5 passed.
-- Existing pipeline tests: 3 passed.
-- Total: **8 tests passed.**
+Dashboard Features
 
-Run all tests using:
+KPI Cards
 
-```bash
+* Total Tickets
+* Median Closure Time
+* 90th Percentile Closure Time
+* Open Backlog
+* SLA Achievement
+
+Visualizations
+
+* Tickets by Issue
+* Tickets by State
+* Ranked Complaint Categories
+* Daily Ticket Trends
+
+Interactive Filters
+
+Users can filter dashboard data using:
+
+* Date Range
+* Complaint Category
+* Area
+
+The KPI cards and visualizations update according to the selected filters.
+
+Run the Dashboard
+
+From the project root directory:
+
+./venv/bin/streamlit run app.py
+
+The dashboard opens in the browser using the local Streamlit server.
+
+The dashboard reads validated ticket data from:
+
+civicpulse_validated.duckdb
+
+⸻
+
+Analytical Report
+
+Objective
+
+Generate a PDF analytical report containing KPI summaries and visualizations.
+
+File
+
+report.py
+
+Features
+
+* Uses centralized KPI calculations from measures.py.
+* Generates ticket distribution visualizations.
+* Summarizes ticket status and complaint patterns.
+* Produces a PDF report for analytical review.
+
+Generate the Report
+
+./venv/bin/python report.py
+
+Report Outputs
+
+The report and visualizations are stored in the reports/ directory.
+
+* CivicPulse_Analytics_Report.pdf
+* tickets_by_issue.png
+* tickets_by_state.png
+
+⸻
+
+Testing
+
+Objective
+
+Validate the correctness of analytical measures and pipeline behavior using automated tests.
+
+Test Coverage
+
+* Ticket Volume
+* Median Time to Close
+* 90th Percentile Time to Close
+* Open Backlog
+* SLA Achievement
+* Repeat-load behavior
+* Duplicate ticket handling
+
+Run the Tests
+
 ./venv/bin/python -m pytest -v
+
+Test Results
+
+* KPI measure tests: 5 passed.
+* Existing pipeline tests: 3 passed.
+* Total: 8 tests passed.
+
+The KPI tests use manually created sample datasets with known expected results to verify calculation correctness.
+
+⸻
+
+Docker
+
+Docker support is available for containerizing the application.
+
+Build the Docker Image
+
+docker build -t civicpulse .
+
+Run the Container
+
+docker run --rm civicpulse
+
+⸻
+
+Team & Role Distribution
+
+Team Member	Role	Responsibilities	Tools / Focus Area	GitHub
+Pratham Nema	Data Ingestion & QA Lead	Data loading, raw ingestion, schema validation, null and duplicate checks, data quality assurance	Python, ETL, SQL	Pratham Nema
+Anagha RK	Data Warehouse & BI Developer	Warehouse schema, fact and dimension tables, data modeling, KPI development	SQL, DuckDB, Data Modeling	Anagha RK
+Nihar Tambe	BI Visualization Developer	Dashboard design, interactive filters, data visualization, analytical reporting	Python, Streamlit, Pandas	NiharTambe20
+Brahmmarouthu Shashank	BI Visualization & Reporting Analyst	Dashboard development, visual integration, insights documentation, final reporting	BI, Visualization, Markdown	BrahmmarouthuShashank12
+
