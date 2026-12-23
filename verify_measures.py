@@ -10,7 +10,7 @@ from measures import (
 )
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "civicpulse_validated.duckdb"
+DB_PATH = BASE_DIR / "civicpulse_validated_backup.duckdb"
 DATA_DIR = BASE_DIR / "TB_tickets_Nov25_Oct26"
 TARGETS_FILE = DATA_DIR / "TB_tickets_targets.csv"
 def main():
